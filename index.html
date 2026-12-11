@@ -443,18 +443,34 @@
       .abertura-intro { display: none; }
     }
 
-    /* Celular: menu visível em linha, vitrine empilhada, nada escondido atrás do celular */
+    /* Celular: logo à esquerda, sanduíche à direita; o menu abre em painel */
+    .menu-botao { display: none; }
     @media (max-width: 920px) {
-      .topo .faixa { flex-wrap: wrap; row-gap: 10px; min-height: 0; padding-top: 12px; padding-bottom: 10px; }
-      .topo nav { display: flex; flex-wrap: wrap; justify-content: center; order: 3; width: 100%; margin-left: 0; gap: 8px 18px; padding: 2px 0 4px; }
-      .topo nav { opacity: 0; transition: opacity .4s ease; }
-      .topo.pronto nav { opacity: 1; }
-      .topo nav a { font-size: .92rem; }
+      .abertura { padding-top: 0; }
+      .logo-voo { display: none !important; }
+      .abertura .logo-grande { display: none; }
       .vitrine { display: flex; flex-direction: column; align-items: center; gap: 36px; }
       .celular { position: relative; right: auto; bottom: auto; margin: 0 auto; }
       .selo { left: 0; top: -18px; }
-      .abertura .faixa { gap: 56px; }
+      .voo .topo-logo > * { opacity: 1 !important; }
+      .topo .faixa { min-height: 72px; }
+      .menu-botao { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; margin-left: auto; padding: 10px; background: none; border: 0; cursor: pointer; }
+      .menu-botao span { display: block; width: 24px; height: 2px; border-radius: 2px; background: var(--grafite); transition: transform .3s ease, opacity .3s ease; }
+      .topo.menu-aberto .menu-botao span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+      .topo.menu-aberto .menu-botao span:nth-child(2) { opacity: 0; }
+      .topo.menu-aberto .menu-botao span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+      .topo nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; padding: 4px 24px 18px; background: #fff; border-bottom: 1px solid var(--linha); box-shadow: 0 24px 40px -28px rgba(31,41,51,.45); }
+      .topo.menu-aberto nav { display: flex; }
+      .topo nav a { padding: 15px 0; border-bottom: 1px solid var(--linha); font-size: 1.05rem; }
+      .topo nav a:last-child { border-bottom: 0; }
+      .topo nav a::after { display: none; }
     }
+    /* Ampliar imagem */
+    .zoom-alvo { cursor: zoom-in; }
+    .zoom { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: 28px; background: rgba(15,20,26,.92); cursor: zoom-out; }
+    .zoom.aberto { display: flex; }
+    .zoom img { max-width: 100%; max-height: 100%; border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.5); background: #fff; }
+    .zoom button { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: var(--grafite); font-size: 26px; line-height: 1; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -478,7 +494,7 @@
         <img class="tl-simbolo" src="assets/simbolo.svg" alt="" width="38" height="38">
         <span class="tl-nome nome-marca">Loopi<span>Serv</span></span>
       </a>
-      <nav aria-label="Seções">
+      <nav aria-label="Seções" id="menu-nav">
         <a href="#problema">O problema</a>
         <a href="#ciclo">Ciclo completo</a>
         <a href="#recursos">Recursos</a>
@@ -486,6 +502,7 @@
         <a href="#para-quem">Para quem</a>
         <a href="#perguntas">Perguntas</a>
       </nav>
+      <button class="menu-botao" type="button" aria-expanded="false" aria-controls="menu-nav" aria-label="Abrir menu"><span></span><span></span><span></span></button>
       <a class="botao botao-principal botao-pequeno" href="#interesse">Quero uma demonstração</a>
     </div>
   </header>
@@ -1069,6 +1086,7 @@
     </div>
   </footer>
 
+  <div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Imagem ampliada"><button type="button" aria-label="Fechar">×</button><img alt=""></div>
   <div class="barra-celular">
     <a class="botao botao-principal" href="#interesse">Quero uma demonstração</a>
   </div>
@@ -1274,6 +1292,34 @@
       history.replaceState(null, "", location.pathname + location.search);
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+  </script>
+  <script>
+    // Menu do celular: abre e fecha o painel; fecha ao tocar num item
+    (function () {
+      var topo = document.querySelector(".topo"), botao = document.querySelector(".menu-botao");
+      if (!topo || !botao) return;
+      function fechar() { topo.classList.remove("menu-aberto"); botao.setAttribute("aria-expanded", "false"); }
+      botao.addEventListener("click", function () {
+        var aberto = topo.classList.toggle("menu-aberto");
+        botao.setAttribute("aria-expanded", String(aberto));
+      });
+      topo.querySelectorAll("nav a").forEach(function (a) { a.addEventListener("click", fechar); });
+    })();
+    // Ampliar imagens: toque ou clique abre em tela cheia
+    (function () {
+      var zoom = document.getElementById("zoom"), img = zoom.querySelector("img");
+      function abrir(origem) { img.src = origem.currentSrc || origem.src; img.alt = origem.alt || ""; zoom.classList.add("aberto"); document.body.style.overflow = "hidden"; zoom.querySelector("button").focus(); }
+      function fechar() { zoom.classList.remove("aberto"); document.body.style.overflow = ""; }
+      document.querySelectorAll("figure.cartao-doc img, .navegador img").forEach(function (i) {
+        i.classList.add("zoom-alvo");
+        i.setAttribute("tabindex", "0");
+        i.setAttribute("role", "button");
+        i.addEventListener("click", function () { abrir(i); });
+        i.addEventListener("keydown", function (e) { if (e.key === "Enter") abrir(i); });
+      });
+      zoom.addEventListener("click", function (e) { if (e.target !== img) fechar(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") fechar(); });
+    })();
   </script>
 </body>
 </html>
